@@ -1,0 +1,55 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameModeBase.h"
+#include "HGWalker.generated.h"
+
+class UCameraComponent;
+
+namespace HG
+{
+    constexpr float Walk=380, Gravity=2500, Height=120;
+    struct FJumpWindow
+    {
+        double Edge=-1, Pending=-1;
+        bool Used=true;
+        void Ground(double T) { Edge=T+.10; Used=false; }
+        void Press(double T) { Pending=T+.12; }
+        bool Consume(double T)
+        {
+            if (Used || T>Pending || T>Edge) return false;
+            Pending=-1; Used=true; return true;
+        }
+    };
+}
+
+UCLASS()
+class AHGWalker : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    AHGWalker();
+    virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+    virtual void CheckJumpInput(float DeltaTime) override;
+
+private:
+    UPROPERTY()
+    TObjectPtr<UCameraComponent> Camera;
+    HG::FJumpWindow Window;
+    void Forward(float Value);
+    void Strafe(float Value);
+    void Turn(float Value);
+    void Look(float Value);
+    void PressJump();
+};
+
+UCLASS()
+class AHGMode : public AGameModeBase
+{
+    GENERATED_BODY()
+
+public:
+    AHGMode();
+};

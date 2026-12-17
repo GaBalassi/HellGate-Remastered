@@ -1,6 +1,6 @@
 # HellGate Remastered
 
-Progetto C++ per Unreal Engine 5.9.0 su Windows. Comprende il modulo principale e i target Game ed Editor. Sono disponibili solo i sorgenti. Non è ancora presente un livello giocabile.
+Progetto C++ per Unreal Engine 5.9.0 su Windows. Puoi muoverti in prima persona e saltare nella mappa di prova del motore. Sono disponibili solo i sorgenti.
 
 ## Requisiti
 
@@ -11,4 +11,12 @@ Progetto C++ per Unreal Engine 5.9.0 su Windows. Comprende il modulo principale 
 
 1. Dal menu contestuale di `HellGateRemastered.uproject` genera i file di progetto di Visual Studio.
 2. Compila `HellGateRemasteredEditor` in configurazione `Development Editor` per Win64.
-3. Apri `HellGateRemastered.uproject`. La mappa iniziale è `/Engine/Maps/Entry`, il livello vuoto incluso nel motore.
+3. Apri `HellGateRemastered.uproject`. La mappa iniziale è `/Engine/Maps/Templates/Template_Default`.
+4. Premi **Play** e fai clic nella finestra di gioco.
+
+## Comandi
+
+- **WASD** per muoverti
+- **Mouse** per orientare la visuale
+- **Spazio** per saltare
+- **Esc** per terminare la prova nell’editor
