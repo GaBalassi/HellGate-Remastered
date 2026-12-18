@@ -6,6 +6,7 @@
 #include "HGWalker.generated.h"
 
 class UCameraComponent;
+class USpotLightComponent;
 
 namespace HG
 {
@@ -33,16 +34,24 @@ public:
     AHGWalker();
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void CheckJumpInput(float DeltaTime) override;
+    virtual void Tick(float DeltaTime) override;
 
 private:
     UPROPERTY()
     TObjectPtr<UCameraComponent> Camera;
+    UPROPERTY()
+    TObjectPtr<USpotLightComponent> Flashlight;
     HG::FJumpWindow Window;
+    bool bSprinting = false;
+    float Stamina = 1.f;
     void Forward(float Value);
     void Strafe(float Value);
     void Turn(float Value);
     void Look(float Value);
     void PressJump();
+    void StartSprint();
+    void StopSprint();
+    void ToggleFlashlight();
 };
 
 UCLASS()

@@ -2,6 +2,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 
@@ -28,6 +29,15 @@ AHGWalker::AHGWalker()
     Camera->SetupAttachment(RootComponent);
     Camera->SetRelativeLocation(FVector(0, 0, 64));
     Camera->bUsePawnControlRotation = true;
+    Flashlight = CreateDefaultSubobject<USpotLightComponent>(TEXT("Flashlight"));
+    Flashlight->SetupAttachment(Camera);
+    Flashlight->SetRelativeLocation(FVector(15, 0, -8));
+    Flashlight->SetIntensity(18.f);
+    Flashlight->SetAttenuationRadius(3000.f);
+    Flashlight->SetInnerConeAngle(8.f);
+    Flashlight->SetOuterConeAngle(24.f);
+    Flashlight->SetVisibility(false);
+    PrimaryActorTick.bCanEverTick = true;
 }
 
 void AHGWalker::SetupPlayerInputComponent(UInputComponent* Input)
@@ -38,7 +48,25 @@ void AHGWalker::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAxis("Turn", this, &AHGWalker::Turn);
     Input->BindAxis("Look", this, &AHGWalker::Look);
     Input->BindAction("Jump", IE_Pressed, this, &AHGWalker::PressJump);
+    Input->BindAction("Sprint", IE_Pressed, this, &AHGWalker::StartSprint);
+    Input->BindAction("Sprint", IE_Released, this, &AHGWalker::StopSprint);
+    Input->BindAction("Flashlight", IE_Pressed, this, &AHGWalker::ToggleFlashlight);
 }
+
+void AHGWalker::Tick(float DeltaTime)
+{
+    Super::Tick(DeltaTime);
+    const bool Moving = GetVelocity().SizeSquared2D() > 400.f;
+    if (bSprinting && Moving && Stamina > 0.f)
+        Stamina = FMath::Max(0.f, Stamina - .21f * DeltaTime);
+    else
+        Stamina = FMath::Min(1.f, Stamina + .196f * DeltaTime);
+    GetCharacterMovement()->MaxWalkSpeed = bSprinting && Stamina > 0.f ? 640.f : HG::Walk;
+}
+
+void AHGWalker::StartSprint() { bSprinting = true; }
+void AHGWalker::StopSprint() { bSprinting = false; }
+void AHGWalker::ToggleFlashlight() { Flashlight->ToggleVisibility(); }
 
 void AHGWalker::Forward(float Value)
 {
