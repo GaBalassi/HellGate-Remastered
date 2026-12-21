@@ -43,6 +43,7 @@ private:
     TObjectPtr<USpotLightComponent> Flashlight;
     HG::FJumpWindow Window;
     bool bSprinting = false;
+    bool bQuiet = false;
     float Stamina = 1.f;
     void Forward(float Value);
     void Strafe(float Value);
@@ -52,6 +53,8 @@ private:
     void StartSprint();
     void StopSprint();
     void ToggleFlashlight();
+    void StartQuiet();
+    void StopQuiet();
 };
 
 UCLASS()

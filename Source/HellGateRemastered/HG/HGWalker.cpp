@@ -51,22 +51,26 @@ void AHGWalker::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction("Sprint", IE_Pressed, this, &AHGWalker::StartSprint);
     Input->BindAction("Sprint", IE_Released, this, &AHGWalker::StopSprint);
     Input->BindAction("Flashlight", IE_Pressed, this, &AHGWalker::ToggleFlashlight);
+    Input->BindAction("Quiet", IE_Pressed, this, &AHGWalker::StartQuiet);
+    Input->BindAction("Quiet", IE_Released, this, &AHGWalker::StopQuiet);
 }
 
 void AHGWalker::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
     const bool Moving = GetVelocity().SizeSquared2D() > 400.f;
-    if (bSprinting && Moving && Stamina > 0.f)
+    if (bSprinting && !bQuiet && Moving && Stamina > 0.f)
         Stamina = FMath::Max(0.f, Stamina - .21f * DeltaTime);
     else
         Stamina = FMath::Min(1.f, Stamina + .196f * DeltaTime);
-    GetCharacterMovement()->MaxWalkSpeed = bSprinting && Stamina > 0.f ? 640.f : HG::Walk;
+    GetCharacterMovement()->MaxWalkSpeed = bQuiet ? 135.f : bSprinting && Stamina > 0.f ? 640.f : HG::Walk;
 }
 
 void AHGWalker::StartSprint() { bSprinting = true; }
 void AHGWalker::StopSprint() { bSprinting = false; }
 void AHGWalker::ToggleFlashlight() { Flashlight->ToggleVisibility(); }
+void AHGWalker::StartQuiet() { bQuiet = true; }
+void AHGWalker::StopQuiet() { bQuiet = false; }
 
 void AHGWalker::Forward(float Value)
 {
