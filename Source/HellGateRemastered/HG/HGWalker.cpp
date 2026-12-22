@@ -53,17 +53,20 @@ void AHGWalker::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction("Flashlight", IE_Pressed, this, &AHGWalker::ToggleFlashlight);
     Input->BindAction("Quiet", IE_Pressed, this, &AHGWalker::StartQuiet);
     Input->BindAction("Quiet", IE_Released, this, &AHGWalker::StopQuiet);
+    Input->BindAction("Aim", IE_Pressed, this, &AHGWalker::StartAim);
+    Input->BindAction("Aim", IE_Released, this, &AHGWalker::StopAim);
 }
 
 void AHGWalker::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
     const bool Moving = GetVelocity().SizeSquared2D() > 400.f;
-    if (bSprinting && !bQuiet && Moving && Stamina > 0.f)
+    if (bSprinting && !bQuiet && !bAiming && Moving && Stamina > 0.f)
         Stamina = FMath::Max(0.f, Stamina - .21f * DeltaTime);
     else
         Stamina = FMath::Min(1.f, Stamina + .196f * DeltaTime);
-    GetCharacterMovement()->MaxWalkSpeed = bQuiet ? 135.f : bSprinting && Stamina > 0.f ? 640.f : HG::Walk;
+    GetCharacterMovement()->MaxWalkSpeed = bQuiet ? 135.f : bAiming ? HG::Walk * .65f : bSprinting && Stamina > 0.f ? 640.f : HG::Walk;
+    Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bAiming ? 68.f : 90.f, DeltaTime, 10.f));
 }
 
 void AHGWalker::StartSprint() { bSprinting = true; }
@@ -71,6 +74,8 @@ void AHGWalker::StopSprint() { bSprinting = false; }
 void AHGWalker::ToggleFlashlight() { Flashlight->ToggleVisibility(); }
 void AHGWalker::StartQuiet() { bQuiet = true; }
 void AHGWalker::StopQuiet() { bQuiet = false; }
+void AHGWalker::StartAim() { bAiming = true; }
+void AHGWalker::StopAim() { bAiming = false; }
 
 void AHGWalker::Forward(float Value)
 {
@@ -86,7 +91,7 @@ void AHGWalker::Turn(float Value)
 {
     if (!Controller || Value == 0.f) return;
     FRotator Rotation = Controller->GetControlRotation();
-    Rotation.Yaw += Value;
+    Rotation.Yaw += Value * (bAiming ? .6f : 1.f);
     Controller->SetControlRotation(Rotation);
 }
 
@@ -94,7 +99,7 @@ void AHGWalker::Look(float Value)
 {
     if (!Controller || Value == 0.f) return;
     FRotator Rotation = Controller->GetControlRotation();
-    Rotation.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Rotation.Pitch) + Value, -85.f, 85.f);
+    Rotation.Pitch = FMath::Clamp(FRotator::NormalizeAxis(Rotation.Pitch) + Value * (bAiming ? .6f : 1.f), -85.f, 85.f);
     Controller->SetControlRotation(Rotation);
 }
 

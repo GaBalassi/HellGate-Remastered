@@ -44,6 +44,7 @@ private:
     HG::FJumpWindow Window;
     bool bSprinting = false;
     bool bQuiet = false;
+    bool bAiming = false;
     float Stamina = 1.f;
     void Forward(float Value);
     void Strafe(float Value);
@@ -55,6 +56,8 @@ private:
     void ToggleFlashlight();
     void StartQuiet();
     void StopQuiet();
+    void StartAim();
+    void StopAim();
 };
 
 UCLASS()
