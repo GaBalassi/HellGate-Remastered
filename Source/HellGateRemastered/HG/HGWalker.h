@@ -58,6 +58,8 @@ private:
     void StopQuiet();
     void StartAim();
     void StopAim();
+    void StartCrouch();
+    void StopCrouch();
 };
 
 UCLASS()

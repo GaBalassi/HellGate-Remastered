@@ -24,6 +24,8 @@ AHGWalker::AHGWalker()
     Move->AirControlBoostMultiplier=1;
     Move->GravityScale=HG::Gravity/980.f;
     Move->JumpZVelocity=FMath::Sqrt(2*HG::Height*HG::Gravity);
+    Move->GetNavAgentPropertiesRef().bCanCrouch = true;
+    Move->MaxWalkSpeedCrouched = 135.f;
     GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
     Camera->SetupAttachment(RootComponent);
@@ -55,6 +57,8 @@ void AHGWalker::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction("Quiet", IE_Released, this, &AHGWalker::StopQuiet);
     Input->BindAction("Aim", IE_Pressed, this, &AHGWalker::StartAim);
     Input->BindAction("Aim", IE_Released, this, &AHGWalker::StopAim);
+    Input->BindAction("Crouch", IE_Pressed, this, &AHGWalker::StartCrouch);
+    Input->BindAction("Crouch", IE_Released, this, &AHGWalker::StopCrouch);
 }
 
 void AHGWalker::Tick(float DeltaTime)
@@ -66,6 +70,9 @@ void AHGWalker::Tick(float DeltaTime)
     else
         Stamina = FMath::Min(1.f, Stamina + .196f * DeltaTime);
     GetCharacterMovement()->MaxWalkSpeed = bQuiet ? 135.f : bAiming ? HG::Walk * .65f : bSprinting && Stamina > 0.f ? 640.f : HG::Walk;
+    const FVector CameraPosition = Camera->GetRelativeLocation();
+    Camera->SetRelativeLocation(FVector(CameraPosition.X, CameraPosition.Y,
+        FMath::FInterpTo(CameraPosition.Z, bIsCrouched ? 34.f : 64.f, DeltaTime, 12.f)));
     Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bAiming ? 68.f : 90.f, DeltaTime, 10.f));
 }
 
@@ -76,6 +83,8 @@ void AHGWalker::StartQuiet() { bQuiet = true; }
 void AHGWalker::StopQuiet() { bQuiet = false; }
 void AHGWalker::StartAim() { bAiming = true; }
 void AHGWalker::StopAim() { bAiming = false; }
+void AHGWalker::StartCrouch() { Crouch(); }
+void AHGWalker::StopCrouch() { UnCrouch(); }
 
 void AHGWalker::Forward(float Value)
 {
