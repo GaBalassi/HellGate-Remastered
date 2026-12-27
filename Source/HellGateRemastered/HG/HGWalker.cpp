@@ -3,8 +3,22 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/SpotLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
+#include "UObject/ConstructorHelpers.h"
+
+AHGSupply::AHGSupply()
+{
+    Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SupplyMesh"));
+    RootComponent = Mesh;
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (Cube.Succeeded()) Mesh->SetStaticMesh(Cube.Object);
+    Mesh->SetWorldScale3D(FVector(.4f));
+    Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+}
 
 AHGMode::AHGMode()
 {
@@ -42,6 +56,17 @@ AHGWalker::AHGWalker()
     PrimaryActorTick.bCanEverTick = true;
 }
 
+void AHGWalker::BeginPlay()
+{
+    Super::BeginPlay();
+    if (!HasAuthority()) return;
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    GetWorld()->SpawnActor<AHGSupply>(AHGSupply::StaticClass(),
+        GetActorLocation() + GetActorForwardVector() * 200.f + FVector(0, 0, 64.f),
+        FRotator::ZeroRotator, Params);
+}
+
 void AHGWalker::SetupPlayerInputComponent(UInputComponent* Input)
 {
     Super::SetupPlayerInputComponent(Input);
@@ -59,6 +84,7 @@ void AHGWalker::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction("Aim", IE_Released, this, &AHGWalker::StopAim);
     Input->BindAction("Crouch", IE_Pressed, this, &AHGWalker::StartCrouch);
     Input->BindAction("Crouch", IE_Released, this, &AHGWalker::StopCrouch);
+    Input->BindAction("Interact", IE_Pressed, this, &AHGWalker::Interact);
 }
 
 void AHGWalker::Tick(float DeltaTime)
@@ -85,6 +111,22 @@ void AHGWalker::StartAim() { bAiming = true; }
 void AHGWalker::StopAim() { bAiming = false; }
 void AHGWalker::StartCrouch() { Crouch(); }
 void AHGWalker::StopCrouch() { UnCrouch(); }
+
+void AHGWalker::Interact()
+{
+    FHitResult Hit;
+    const FVector Origin = Camera->GetComponentLocation();
+    const FVector End = Origin + Camera->GetForwardVector() * 250.f;
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(HGInteract), false, this);
+    if (!GetWorld()->LineTraceSingleByChannel(Hit, Origin, End, ECC_Visibility, Query)) return;
+    if (AHGSupply* Supply = Cast<AHGSupply>(Hit.GetActor()))
+    {
+        Supply->Destroy();
+        ++SuppliesCollected;
+        if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green,
+            FString::Printf(TEXT("Scorte raccolte: %d"), SuppliesCollected));
+    }
+}
 
 void AHGWalker::Forward(float Value)
 {

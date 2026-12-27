@@ -7,6 +7,7 @@
 
 class UCameraComponent;
 class USpotLightComponent;
+class UStaticMeshComponent;
 
 namespace HG
 {
@@ -26,12 +27,26 @@ namespace HG
 }
 
 UCLASS()
+class AHGSupply : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AHGSupply();
+
+private:
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> Mesh;
+};
+
+UCLASS()
 class AHGWalker : public ACharacter
 {
     GENERATED_BODY()
 
 public:
     AHGWalker();
+    virtual void BeginPlay() override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void CheckJumpInput(float DeltaTime) override;
     virtual void Tick(float DeltaTime) override;
@@ -46,6 +61,7 @@ private:
     bool bQuiet = false;
     bool bAiming = false;
     float Stamina = 1.f;
+    int32 SuppliesCollected = 0;
     void Forward(float Value);
     void Strafe(float Value);
     void Turn(float Value);
@@ -60,6 +76,7 @@ private:
     void StopAim();
     void StartCrouch();
     void StopCrouch();
+    void Interact();
 };
 
 UCLASS()

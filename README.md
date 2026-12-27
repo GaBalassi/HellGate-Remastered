@@ -1,6 +1,6 @@
 # HellGate Remastered
 
-Progetto C++ per Unreal Engine 5.9.0 su Windows. Puoi muoverti in prima persona, correre, camminare lentamente, accovacciarti, saltare, usare la torcia e stringere la visuale nella mappa di prova del motore. Sono disponibili solo i sorgenti.
+Progetto C++ per Unreal Engine 5.9.0 su Windows. Puoi muoverti in prima persona, correre, camminare lentamente, accovacciarti, saltare, usare la torcia e stringere la visuale nella mappa di prova del motore. All'avvio compare un cubo di prova raccoglibile. Sono disponibili solo i sorgenti.
 
 ## Requisiti
 
@@ -23,5 +23,6 @@ Progetto C++ per Unreal Engine 5.9.0 su Windows. Puoi muoverti in prima persona,
 - **F** per accendere o spegnere la torcia
 - **Ctrl sinistro** per camminare lentamente
 - **C** (tenuto premuto) per accovacciarti
+- **E** per raccogliere il cubo di prova quando è davanti alla visuale
 - **Tasto destro del mouse** per stringere la visuale
 - **Esc** per terminare la prova nell’editor
