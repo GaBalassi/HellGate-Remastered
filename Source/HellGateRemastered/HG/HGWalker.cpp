@@ -5,9 +5,11 @@
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
+#include "GameFramework/PlayerController.h"
 #include "UObject/ConstructorHelpers.h"
 
 AHGSupply::AHGSupply()
@@ -23,6 +25,20 @@ AHGSupply::AHGSupply()
 AHGMode::AHGMode()
 {
     DefaultPawnClass = AHGWalker::StaticClass();
+    HUDClass = AHGHud::StaticClass();
+}
+
+void AHGHud::DrawHUD()
+{
+    Super::DrawHUD();
+    if (!Canvas || !PlayerOwner || !GEngine) return;
+    const AHGWalker* Walker = Cast<AHGWalker>(PlayerOwner->GetPawn());
+    if (!Walker) return;
+    const float Left = 24.f;
+    DrawText(FString::Printf(TEXT("Fiato: %d%%"), FMath::RoundToInt(Walker->GetStamina() * 100.f)),
+        FLinearColor::White, Left, 24.f, GEngine->GetSmallFont());
+    DrawText(FString::Printf(TEXT("Scorte: %d"), Walker->GetSuppliesCollected()),
+        FLinearColor::White, Left, 48.f, GEngine->GetSmallFont());
 }
 
 AHGWalker::AHGWalker()

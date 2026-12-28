@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
 #include "HGWalker.generated.h"
 
 class UCameraComponent;
@@ -50,6 +51,8 @@ public:
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void CheckJumpInput(float DeltaTime) override;
     virtual void Tick(float DeltaTime) override;
+    float GetStamina() const { return Stamina; }
+    int32 GetSuppliesCollected() const { return SuppliesCollected; }
 
 private:
     UPROPERTY()
@@ -77,6 +80,15 @@ private:
     void StartCrouch();
     void StopCrouch();
     void Interact();
+};
+
+UCLASS()
+class AHGHud : public AHUD
+{
+    GENERATED_BODY()
+
+public:
+    virtual void DrawHUD() override;
 };
 
 UCLASS()
