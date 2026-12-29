@@ -41,6 +41,23 @@ private:
 };
 
 UCLASS()
+class AHGDoor : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AHGDoor();
+    virtual void Tick(float DeltaTime) override;
+    void Open();
+
+private:
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> Mesh;
+    bool bOpening = false;
+    float OpenYaw = 0.f;
+};
+
+UCLASS()
 class AHGWalker : public ACharacter
 {
     GENERATED_BODY()

@@ -22,6 +22,37 @@ AHGSupply::AHGSupply()
     Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 }
 
+AHGDoor::AHGDoor()
+{
+    Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DoorMesh"));
+    RootComponent = Mesh;
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (Cube.Succeeded()) Mesh->SetStaticMesh(Cube.Object);
+    Mesh->SetRelativeScale3D(FVector(.3f, 2.f, 2.f));
+    Mesh->SetMobility(EComponentMobility::Movable);
+    PrimaryActorTick.bCanEverTick = true;
+}
+
+void AHGDoor::Open()
+{
+    if (bOpening || !Mesh->IsCollisionEnabled()) return;
+    OpenYaw = GetActorRotation().Yaw + 90.f;
+    bOpening = true;
+}
+
+void AHGDoor::Tick(float DeltaTime)
+{
+    Super::Tick(DeltaTime);
+    if (!bOpening) return;
+    const float Yaw = FMath::FInterpConstantTo(GetActorRotation().Yaw, OpenYaw, DeltaTime, 75.f);
+    SetActorRotation(FRotator(0.f, Yaw, 0.f));
+    if (FMath::IsNearlyEqual(Yaw, OpenYaw, .5f))
+    {
+        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        bOpening = false;
+    }
+}
+
 AHGMode::AHGMode()
 {
     DefaultPawnClass = AHGWalker::StaticClass();
@@ -81,6 +112,9 @@ void AHGWalker::BeginPlay()
     GetWorld()->SpawnActor<AHGSupply>(AHGSupply::StaticClass(),
         GetActorLocation() + GetActorForwardVector() * 200.f + FVector(0, 0, 64.f),
         FRotator::ZeroRotator, Params);
+    GetWorld()->SpawnActor<AHGDoor>(AHGDoor::StaticClass(),
+        GetActorLocation() + GetActorForwardVector() * 550.f,
+        GetActorRotation(), Params);
 }
 
 void AHGWalker::SetupPlayerInputComponent(UInputComponent* Input)
@@ -141,6 +175,10 @@ void AHGWalker::Interact()
         ++SuppliesCollected;
         if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green,
             FString::Printf(TEXT("Scorte raccolte: %d"), SuppliesCollected));
+    }
+    else if (AHGDoor* Door = Cast<AHGDoor>(Hit.GetActor()))
+    {
+        Door->Open();
     }
 }
 
