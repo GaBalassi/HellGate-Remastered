@@ -41,6 +41,15 @@ private:
 };
 
 UCLASS()
+class AHGKey : public AHGSupply
+{
+    GENERATED_BODY()
+
+public:
+    AHGKey();
+};
+
+UCLASS()
 class AHGDoor : public AActor
 {
     GENERATED_BODY()
@@ -70,6 +79,7 @@ public:
     virtual void Tick(float DeltaTime) override;
     float GetStamina() const { return Stamina; }
     int32 GetSuppliesCollected() const { return SuppliesCollected; }
+    bool HasKey() const { return bHasKey; }
 
 private:
     UPROPERTY()
@@ -82,6 +92,7 @@ private:
     bool bAiming = false;
     float Stamina = 1.f;
     int32 SuppliesCollected = 0;
+    bool bHasKey = false;
     void Forward(float Value);
     void Strafe(float Value);
     void Turn(float Value);

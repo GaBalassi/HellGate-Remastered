@@ -22,6 +22,11 @@ AHGSupply::AHGSupply()
     Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 }
 
+AHGKey::AHGKey()
+{
+    SetActorScale3D(FVector(.5f));
+}
+
 AHGDoor::AHGDoor()
 {
     Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DoorMesh"));
@@ -70,6 +75,8 @@ void AHGHud::DrawHUD()
         FLinearColor::White, Left, 24.f, GEngine->GetSmallFont());
     DrawText(FString::Printf(TEXT("Scorte: %d"), Walker->GetSuppliesCollected()),
         FLinearColor::White, Left, 48.f, GEngine->GetSmallFont());
+    DrawText(Walker->HasKey() ? TEXT("Chiave: disponibile") : TEXT("Chiave: mancante"),
+        FLinearColor::White, Left, 72.f, GEngine->GetSmallFont());
 }
 
 AHGWalker::AHGWalker()
@@ -111,6 +118,9 @@ void AHGWalker::BeginPlay()
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     GetWorld()->SpawnActor<AHGSupply>(AHGSupply::StaticClass(),
         GetActorLocation() + GetActorForwardVector() * 200.f + FVector(0, 0, 64.f),
+        FRotator::ZeroRotator, Params);
+    GetWorld()->SpawnActor<AHGKey>(AHGKey::StaticClass(),
+        GetActorLocation() + GetActorForwardVector() * 300.f + GetActorRightVector() * 100.f + FVector(0, 0, 64.f),
         FRotator::ZeroRotator, Params);
     GetWorld()->SpawnActor<AHGDoor>(AHGDoor::StaticClass(),
         GetActorLocation() + GetActorForwardVector() * 550.f,
@@ -169,7 +179,13 @@ void AHGWalker::Interact()
     const FVector End = Origin + Camera->GetForwardVector() * 250.f;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(HGInteract), false, this);
     if (!GetWorld()->LineTraceSingleByChannel(Hit, Origin, End, ECC_Visibility, Query)) return;
-    if (AHGSupply* Supply = Cast<AHGSupply>(Hit.GetActor()))
+    if (AHGKey* Key = Cast<AHGKey>(Hit.GetActor()))
+    {
+        Key->Destroy();
+        bHasKey = true;
+        if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Green, TEXT("Chiave raccolta"));
+    }
+    else if (AHGSupply* Supply = Cast<AHGSupply>(Hit.GetActor()))
     {
         Supply->Destroy();
         ++SuppliesCollected;
@@ -178,7 +194,12 @@ void AHGWalker::Interact()
     }
     else if (AHGDoor* Door = Cast<AHGDoor>(Hit.GetActor()))
     {
-        Door->Open();
+        if (bHasKey)
+        {
+            Door->Open();
+            bHasKey = false;
+        }
+        else if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Yellow, TEXT("Serve una chiave"));
     }
 }
 
