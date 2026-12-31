@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
+#include "HGRules.h"
 #include "HGWalker.generated.h"
 
 class UCameraComponent;
@@ -67,6 +68,21 @@ private:
 };
 
 UCLASS()
+class AHGTarget : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AHGTarget();
+    bool Damage(int32 Amount);
+
+private:
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> Mesh;
+    int32 Health = 50;
+};
+
+UCLASS()
 class AHGWalker : public ACharacter
 {
     GENERATED_BODY()
@@ -80,6 +96,10 @@ public:
     float GetStamina() const { return Stamina; }
     int32 GetSuppliesCollected() const { return SuppliesCollected; }
     bool HasKey() const { return bHasKey; }
+    int32 GetLoadedAmmo() const { return Kit.Loaded[0]; }
+    int32 GetReserveAmmo() const { return Kit.Total[0] - Kit.Loaded[0]; }
+    bool IsReloading() const { return Kit.Ready > 0; }
+    int32 GetTargetsDestroyed() const { return TargetsDestroyed; }
 
 private:
     UPROPERTY()
@@ -93,6 +113,8 @@ private:
     float Stamina = 1.f;
     int32 SuppliesCollected = 0;
     bool bHasKey = false;
+    HG::FInventory Kit;
+    int32 TargetsDestroyed = 0;
     void Forward(float Value);
     void Strafe(float Value);
     void Turn(float Value);
@@ -108,6 +130,8 @@ private:
     void StartCrouch();
     void StopCrouch();
     void Interact();
+    void Fire();
+    void Reload();
 };
 
 UCLASS()
