@@ -10,6 +10,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
 #include "UObject/ConstructorHelpers.h"
 
 AHGSupply::AHGSupply()
@@ -76,6 +77,48 @@ bool AHGTarget::Damage(int32 Amount)
     return true;
 }
 
+AHGEnemy::AHGEnemy()
+{
+    Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EnemyMesh"));
+    RootComponent = Mesh;
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (Sphere.Succeeded()) Mesh->SetStaticMesh(Sphere.Object);
+    Mesh->SetRelativeScale3D(FVector(.45f, .4f, .85f));
+    Mesh->SetMobility(EComponentMobility::Movable);
+    PrimaryActorTick.bCanEverTick = true;
+}
+
+void AHGEnemy::Tick(float DeltaTime)
+{
+    Super::Tick(DeltaTime);
+    const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+    AHGWalker* Hero = PC ? Cast<AHGWalker>(PC->GetPawn()) : nullptr;
+    if (!Hero || Hero->GetHealth() <= 0) return;
+    FVector Towards = Hero->GetActorLocation() - GetActorLocation();
+    Towards.Z = 0;
+    const float Distance = Towards.Size();
+    if (Distance > 800.f) return;
+    if (Distance > 105.f)
+        SetActorLocation(GetActorLocation() + Towards.GetSafeNormal() * 175.f * DeltaTime, true);
+    else if (GetWorld()->GetTimeSeconds() >= NextAttack)
+    {
+        FHitResult Blocker;
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(HGEnemySight), false, this);
+        if (GetWorld()->LineTraceSingleByChannel(Blocker, GetActorLocation(),
+            Hero->GetActorLocation(), ECC_Visibility, Query) && Blocker.GetActor() != Hero) return;
+        Hero->ReceiveDamage(15);
+        NextAttack = GetWorld()->GetTimeSeconds() + 1.2;
+    }
+}
+
+bool AHGEnemy::Damage(int32 Amount)
+{
+    Health = FMath::Max(0, Health - Amount);
+    if (Health > 0) return false;
+    Destroy();
+    return true;
+}
+
 AHGMode::AHGMode()
 {
     DefaultPawnClass = AHGWalker::StaticClass();
@@ -100,6 +143,12 @@ void AHGHud::DrawHUD()
         FLinearColor::White, Left, 96.f, GEngine->GetSmallFont());
     DrawText(FString::Printf(TEXT("Bersagli: %d / 2"), Walker->GetTargetsDestroyed()),
         FLinearColor::White, Left, 120.f, GEngine->GetSmallFont());
+    DrawText(FString::Printf(TEXT("Vita: %d   Nemici: %d"), Walker->GetHealth(), Walker->GetEnemiesDefeated()),
+        Walker->GetHealth() > 30 ? FLinearColor::White : FLinearColor::Red,
+        Left, 144.f, GEngine->GetSmallFont());
+    if (Walker->GetHealth() <= 0)
+        DrawText(TEXT("Sei morto. Premi Invio per riprovare."), FLinearColor::Red,
+            Canvas->SizeX * .35f, Canvas->SizeY * .5f, GEngine->GetMediumFont());
 }
 
 AHGWalker::AHGWalker()
@@ -152,6 +201,9 @@ void AHGWalker::BeginPlay()
         GetWorld()->SpawnActor<AHGTarget>(AHGTarget::StaticClass(),
             GetActorLocation() + GetActorForwardVector() * 850.f + GetActorRightVector() * Side + FVector(0, 0, 64.f),
             FRotator::ZeroRotator, Params);
+    GetWorld()->SpawnActor<AHGEnemy>(AHGEnemy::StaticClass(),
+        GetActorLocation() + GetActorForwardVector() * 1100.f,
+        FRotator::ZeroRotator, Params);
 }
 
 void AHGWalker::SetupPlayerInputComponent(UInputComponent* Input)
@@ -174,6 +226,7 @@ void AHGWalker::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction("Interact", IE_Pressed, this, &AHGWalker::Interact);
     Input->BindAction("Fire", IE_Pressed, this, &AHGWalker::Fire);
     Input->BindAction("Reload", IE_Pressed, this, &AHGWalker::Reload);
+    Input->BindAction("Restart", IE_Pressed, this, &AHGWalker::Restart);
 }
 
 void AHGWalker::Tick(float DeltaTime)
@@ -204,6 +257,7 @@ void AHGWalker::StopCrouch() { UnCrouch(); }
 
 void AHGWalker::Interact()
 {
+    if (bDead) return;
     FHitResult Hit;
     const FVector Origin = Camera->GetComponentLocation();
     const FVector End = Origin + Camera->GetForwardVector() * 250.f;
@@ -235,13 +289,19 @@ void AHGWalker::Interact()
 
 void AHGWalker::Fire()
 {
+    if (bDead) return;
     if (!Kit.Spend(GetWorld()->GetTimeSeconds())) return;
     FHitResult Hit;
     const FVector Origin = Camera->GetComponentLocation();
     const FVector End = Origin + Camera->GetForwardVector() * HG::Tools[0].Distance;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(HGFire), false, this);
     if (!GetWorld()->LineTraceSingleByChannel(Hit, Origin, End, ECC_Visibility, Query)) return;
-    if (AHGTarget* Target = Cast<AHGTarget>(Hit.GetActor()))
+    if (AHGEnemy* Enemy = Cast<AHGEnemy>(Hit.GetActor()))
+    {
+        if (Enemy->Damage(HG::Tools[0].Power)) ++EnemiesDefeated;
+        if (GEngine) GEngine->AddOnScreenDebugMessage(-1, .6f, FColor::Green, TEXT("Nemico colpito"));
+    }
+    else if (AHGTarget* Target = Cast<AHGTarget>(Hit.GetActor()))
     {
         if (Target->Damage(HG::Tools[0].Power)) ++TargetsDestroyed;
         if (GEngine) GEngine->AddOnScreenDebugMessage(-1, .6f, FColor::Green, TEXT("Bersaglio colpito"));
@@ -250,17 +310,38 @@ void AHGWalker::Fire()
 
 void AHGWalker::Reload()
 {
+    if (bDead) return;
     if (Kit.Reload(GetWorld()->GetTimeSeconds()) && GEngine)
         GEngine->AddOnScreenDebugMessage(-1, 1.7f, FColor::Yellow, TEXT("Ricarica in corso"));
 }
 
+void AHGWalker::ReceiveDamage(int32 Amount)
+{
+    if (bDead || Amount <= 0) return;
+    Health = FMath::Max(0, Health - Amount);
+    if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 1.f, FColor::Red,
+        FString::Printf(TEXT("Danno: -%d"), Amount));
+    if (Health == 0)
+    {
+        bDead = true;
+        GetCharacterMovement()->DisableMovement();
+    }
+}
+
+void AHGWalker::Restart()
+{
+    if (bDead) UGameplayStatics::OpenLevel(this, FName(TEXT("/Engine/Maps/Templates/Template_Default")));
+}
+
 void AHGWalker::Forward(float Value)
 {
+    if (bDead) return;
     AddMovementInput(GetActorForwardVector(), Value);
 }
 
 void AHGWalker::Strafe(float Value)
 {
+    if (bDead) return;
     AddMovementInput(GetActorRightVector(), Value);
 }
 

@@ -1,6 +1,6 @@
 # HellGate Remastered
 
-Progetto C++ per Unreal Engine 5.9.0 su Windows. Puoi muoverti in prima persona, correre, camminare lentamente, accovacciarti, saltare, usare la torcia e stringere la visuale nella mappa di prova del motore. All'avvio compaiono un cubo raccoglibile, una piccola chiave di prova, una porta che richiede la chiave e due bersagli cubici. Puoi sparare ai bersagli con una pistola di prova senza modello visibile e ricaricarla. L'interfaccia mostra fiato, scorte, chiave, munizioni e bersagli eliminati. Sono disponibili solo i sorgenti.
+Progetto C++ per Unreal Engine 5.9.0 su Windows. Puoi muoverti in prima persona, correre, camminare lentamente, accovacciarti, saltare, usare la torcia e stringere la visuale nella mappa di prova del motore. All'avvio compaiono un cubo raccoglibile, una piccola chiave di prova, una porta che richiede la chiave, due bersagli cubici e un nemico di prova che insegue e danneggia il personaggio. Puoi sparare con una pistola di prova senza modello visibile e ricaricarla. L'interfaccia mostra fiato, scorte, chiave, munizioni, bersagli, nemici eliminati e vita. Sono disponibili solo i sorgenti.
 
 ## Requisiti
 
@@ -26,5 +26,6 @@ Progetto C++ per Unreal Engine 5.9.0 su Windows. Puoi muoverti in prima persona,
 - **E** per raccogliere cubo e chiave o aprire la porta quando sono davanti alla visuale
 - **Tasto sinistro del mouse** per sparare ai bersagli
 - **R** per ricaricare la pistola di prova
+- **Invio** per ricominciare dopo la sconfitta
 - **Tasto destro del mouse** per stringere la visuale
 - **Esc** per terminare la prova nell’editor

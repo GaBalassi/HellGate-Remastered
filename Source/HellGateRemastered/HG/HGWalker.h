@@ -83,6 +83,23 @@ private:
 };
 
 UCLASS()
+class AHGEnemy : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AHGEnemy();
+    virtual void Tick(float DeltaTime) override;
+    bool Damage(int32 Amount);
+
+private:
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> Mesh;
+    int32 Health = 100;
+    double NextAttack = 0;
+};
+
+UCLASS()
 class AHGWalker : public ACharacter
 {
     GENERATED_BODY()
@@ -100,6 +117,9 @@ public:
     int32 GetReserveAmmo() const { return Kit.Total[0] - Kit.Loaded[0]; }
     bool IsReloading() const { return Kit.Ready > 0; }
     int32 GetTargetsDestroyed() const { return TargetsDestroyed; }
+    int32 GetHealth() const { return Health; }
+    int32 GetEnemiesDefeated() const { return EnemiesDefeated; }
+    void ReceiveDamage(int32 Amount);
 
 private:
     UPROPERTY()
@@ -115,6 +135,9 @@ private:
     bool bHasKey = false;
     HG::FInventory Kit;
     int32 TargetsDestroyed = 0;
+    int32 Health = 100;
+    int32 EnemiesDefeated = 0;
+    bool bDead = false;
     void Forward(float Value);
     void Strafe(float Value);
     void Turn(float Value);
@@ -132,6 +155,7 @@ private:
     void Interact();
     void Fire();
     void Reload();
+    void Restart();
 };
 
 UCLASS()
